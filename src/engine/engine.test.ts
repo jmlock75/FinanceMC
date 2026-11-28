@@ -12,6 +12,7 @@ function deterministic(overrides: (s: Scenario) => void = () => {}): Scenario {
   const s = defaultScenario();
   s.settings.runs = 3;
   s.portfolio.allocation = { usStocks: 1, intlStocks: 0, bonds: 0, cash: 0 };
+  s.portfolio.glidePath.enabled = false;
   s.portfolio.annualFee = 0;
   for (const a of Object.values(s.market.assets)) a.volatility = 0;
   s.market.assets.usStocks.median = 0.06;
@@ -329,8 +330,9 @@ describe('random variables', () => {
       vi += (intl[i] - mi) ** 2;
     }
     const corr = cov / Math.sqrt(vu * vi);
-    expect(corr).toBeGreaterThan(0.72);
-    expect(corr).toBeLessThan(0.78);
+    const target = defaultScenario().market.correlations[0][1];
+    expect(corr).toBeGreaterThan(target - 0.03);
+    expect(corr).toBeLessThan(target + 0.03);
   });
 
   it('long-run inflation averages the AR(1) mean', () => {

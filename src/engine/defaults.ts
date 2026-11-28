@@ -1,40 +1,39 @@
 import type { Scenario } from './types';
 
 /**
- * Default scenario.
- *
- * PLACEHOLDER NUMBERS: the market, inflation and catastrophe defaults below are
- * approximate and must be checked against cited sources before release (SPEC §5).
- * Sources will be attached to the parameter metadata shown in tooltips.
+ * Default scenario: an on-track mid-career saver (SPEC §4.7). Market, inflation
+ * and life-event defaults are sourced; the sources are shown in the tooltips
+ * (src/params.ts) and listed in SPEC §5.
  */
 export function defaultScenario(): Scenario {
   return {
-    name: 'Strategy A',
+    name: 'My plan',
     timeline: {
-      currentAge: 51,
-      retirementAge: 60,
+      currentAge: 45,
+      retirementAge: 65,
       planToAge: 95,
-      startingBalance: 4_000_000,
+      startingBalance: 350_000,
     },
     contributions: {
-      amount: 300_000,
+      amount: 15_000,
       frequency: 'annual',
       realGrowth: 0,
     },
     withdrawals: {
       rule: 'fixedReal',
-      fixedRealAmount: 300_000,
+      fixedRealAmount: 25_000,
       fixedPercent: 0.04,
       guardrails: { initialRate: 0.05, band: 0.2, adjustment: 0.1 },
     },
     portfolio: {
-      allocation: { usStocks: 0.8, intlStocks: 0.15, bonds: 0.05, cash: 0 },
+      // Roughly a target-date fund for retiring around 2045.
+      allocation: { usStocks: 0.55, intlStocks: 0.35, bonds: 0.1, cash: 0 },
       rebalance: 'annual',
       glidePath: {
-        enabled: false,
-        startAge: 51,
+        enabled: true,
+        startAge: 45,
         endAge: 70,
-        endAllocation: { usStocks: 0.35, intlStocks: 0.15, bonds: 0.4, cash: 0.1 },
+        endAllocation: { usStocks: 0.3, intlStocks: 0.2, bonds: 0.5, cash: 0 },
       },
       annualFee: 0.002,
     },
@@ -47,9 +46,9 @@ export function defaultScenario(): Scenario {
       },
       // Order: usStocks, intlStocks, bonds, cash
       correlations: [
-        [1, 0.75, 0.1, 0],
-        [0.75, 1, 0.1, 0],
-        [0.1, 0.1, 1, 0],
+        [1, 0.8, 0.2, 0],
+        [0.8, 1, 0.2, 0],
+        [0.2, 0.2, 1, 0],
         [0, 0, 0, 1],
       ],
       inflation: { mean: 0.03, persistence: 0.6, shockSd: 0.015, initial: 0.03 },
@@ -59,19 +58,19 @@ export function defaultScenario(): Scenario {
       // Combines the former medical (3%/yr, $50k median) and other (5%/yr, $15k median) events;
       // about the same expected cost per year (~$3.3k).
       unplannedExpense: { enabled: true, annualProbability: 0.08, medianCost: 25_000, spread: 1.0 },
-      jobLoss: { enabled: true, annualProbability: 0.04, meanMonths: 6 },
+      jobLoss: { enabled: true, annualProbability: 0.04, meanMonths: 5 },
       disability: { enabled: true, annualProbability: 0.01, meanYears: 3, annualDraw: 0 },
-      lateLifeCare: { enabled: true, startAge: 75, annualProbability: 0.03, annualCost: 50_000, meanYears: 2 },
+      lateLifeCare: { enabled: true, startAge: 75, annualProbability: 0.03, annualCost: 80_000, meanYears: 2 },
     },
     annuity: {
       enabled: false,
       purchaseAge: 65,
       // 10 years before the default plan-to age (95).
       startAge: 85,
-      premium: 200_000,
+      premium: 50_000,
       inflationAdjusted: false,
     },
-    analysis: { targetIncome: 300_000, maxShortfall: 0.05 },
+    analysis: { targetIncome: 25_000, maxShortfall: 0.05 },
     settings: { runs: 5_000, seed: 1234 },
   };
 }

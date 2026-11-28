@@ -3,8 +3,8 @@
  * that drive a random variable, a description of that variable for the hover
  * tooltip (SPEC §6).
  *
- * PLACEHOLDER: "reference" text marks defaults not yet checked against cited
- * sources. Replace with sourced figures before release.
+ * "reference" text gives the source for each market and life-event default
+ * (full links in SPEC §5).
  */
 import { ASSETS, type AssetId, type Scenario } from './engine/types';
 
@@ -47,16 +47,17 @@ export const ASSET_LABELS: Record<AssetId, string> = {
   cash: 'Cash',
 };
 
-const PLACEHOLDER = 'Default is a placeholder; a cited source will be added before release.';
 
 const pct = (v: number, digits = 1) => `${(v * 100).toFixed(digits)}%`;
 const usd = (v: number) => `$${Math.round(v).toLocaleString('en-US')}`;
 
 const ASSET_REFERENCE: Record<AssetId, string> = {
-  usStocks: 'Long-run US large-cap stocks: roughly 9% median, 17% volatility. Suggested range 4–12% / 12–22%.',
-  intlStocks: 'Long-run developed international stocks: roughly 8% median, 19% volatility. Suggested range 4–11% / 14–24%.',
-  bonds: 'Long-run US investment-grade bonds: roughly 4.5% median, 6% volatility. Suggested range 2–6% / 3–10%.',
-  cash: 'Long-run T-bills / money market: roughly 3% median, 1% volatility. Suggested range 0–5% / 0.5–2%.',
+  usStocks:
+    'Default 6% is conservative. US stocks returned about 10% a year since 1928 (Damodaran, NYU Stern), but 2026 ten-year forecasts run about 5–7.6% (Invesco 5.0%, Capital Group 6.1%, PGIM 6.5%, BNY 7.6%) because prices are high. Volatility: about 19.5% since 1928, 16–17% since 1970. Suggested range 4–10% / 14–20%.',
+  intlStocks:
+    'Default 6% is cautious: most 2026 forecasts expect international to beat US (PGIM 7.2%, BNY 7.8%). Volatility runs a little above US stocks. Suggested range 4–9% / 15–22%.',
+  bonds: '2026 ten-year forecasts for US investment-grade bonds: 4.3–4.9% (BNY, PGIM); long-run history about 4.5%. The broad bond index has run about 5–6% volatility. Suggested range 2–6% / 3–9%.',
+  cash: 'T-bills have averaged about 3.3% a year since 1928 (Damodaran, NYU Stern), with low year-to-year volatility. Suggested range 0–5% / 0.5–2%.',
 };
 
 function assetRv(id: AssetId) {
@@ -74,7 +75,7 @@ function assetRv(id: AssetId) {
         ['Typical good year (90th pct.)', pct(Math.exp(Math.log(1 + a.median) + 1.2816 * a.volatility) - 1)],
       ],
       sketch: { kind: 'lognormalReturn', median: a.median, vol: a.volatility },
-      reference: `Historical reference: ${ASSET_REFERENCE[id]} ${PLACEHOLDER}`,
+      reference: `Source: ${ASSET_REFERENCE[id]}`,
     };
   };
 }
@@ -94,7 +95,7 @@ function inflationRv(s: Scenario): RandomVariableInfo {
       ['Resulting spread of yearly inflation', `±${pct(longRunSd)} (1 std. dev.)`],
     ],
     sketch: { kind: 'normal', mean: i.mean, sd: longRunSd },
-    reference: `US CPI since the 1920s averaged roughly 3%, with long high-inflation stretches (1970s). ${PLACEHOLDER}`,
+    reference: 'Source: US CPI has averaged about 3.3% a year since 1913 (BLS, via the Minneapolis Fed), with multi-year high-inflation stretches such as the 1970s. The Fed targets 2%, so a 3% average is mildly conservative. Persistence and shock size are a modelling judgment that reproduces those stretches.',
   };
 }
 
@@ -126,7 +127,7 @@ function lumpRv(key: LumpKey) {
         ['1 in 10 events costs more than', usd(e.medianCost * Math.exp(1.2816 * e.spread))],
       ],
       sketch: { kind: 'lognormalCost', median: e.medianCost, spread: e.spread },
-      reference: PLACEHOLDER,
+      reference: 'Judgment-based default: there is no single published rate for large one-off costs. It is set to about $3,000 a year on average across medical bills, home and car repairs and helping family; adjust to your situation.',
     };
   };
 }
@@ -145,7 +146,7 @@ function jobLossRv(s: Scenario): RandomVariableInfo {
       ['Average length', `${e.meanMonths} months`],
     ],
     sketch: { kind: 'geometric', mean: e.meanMonths, unit: 'months' },
-    reference: PLACEHOLDER,
+    reference: 'Source: layoffs of established workers run roughly 2–4% a year (BLS displaced-worker surveys). Unemployment lasted 21.6 weeks on average in 2024, about 5 months (median 9.6 weeks; BLS Current Population Survey).',
   };
 }
 
@@ -164,7 +165,7 @@ function disabilityRv(s: Scenario): RandomVariableInfo {
       ['Living-cost draw', e.annualDraw > 0 ? `${usd(e.annualDraw)}/yr` : 'None'],
     ],
     sketch: { kind: 'geometric', mean: e.meanYears, unit: 'years' },
-    reference: PLACEHOLDER,
+    reference: 'Source: about 1 in 4 (23%) of today’s 20-year-olds will become disabled before retirement age, with the risk rising with age (Social Security Administration). About 1% a year fits workers in their 40s and 50s.',
   };
 }
 
@@ -182,7 +183,7 @@ function careRv(s: Scenario): RandomVariableInfo {
       ['Average length', `${e.meanYears} years`],
     ],
     sketch: { kind: 'geometric', mean: e.meanYears, unit: 'years' },
-    reference: PLACEHOLDER,
+    reference: 'Source: about half of people who reach 65 will need paid long-term care (HHS/ASPE). Care lasts about 2.2 years for men and 3.7 for women on average. 2024 costs: home health aide about $77,000 a year, assisted living about $71,000, private nursing-home room about $127,000 (Genworth Cost of Care Survey).',
   };
 }
 
@@ -204,7 +205,7 @@ export const FIELDS: Record<string, FieldMeta> = {
   'contributions.amount': { label: 'Initial annual contribution', unit: 'usd', min: 0, max: 1e7, step: 500, help: 'How much you add this year, in today’s dollars. It is invested at the start of each year. Later contributions rise with inflation plus your annual contribution increases. Contributions stop at retirement and pause during a job loss or disability.' },
   'contributions.realGrowth': { label: 'Annual contribution increases', unit: 'pct', min: -0.1, max: 0.2, step: 0.005, help: 'How much more you contribute each year, for example from raises. Contributions already rise with inflation automatically; this is the extra increase on top. 0% keeps them flat in today’s dollars. This is not an investment return.', suggested: 'With 3% inflation, a 3% increase here means about 6% more actual dollars each year. Up to about 3% is typical.' },
 
-  'withdrawals.fixedRealAmount': { label: 'Desired spending', unit: 'usd', min: 0, max: 1e7, step: 1000, help: 'Spending each year in retirement, in today’s dollars; raised with inflation every year.' },
+  'withdrawals.fixedRealAmount': { label: 'Desired spending', unit: 'usd', min: 0, max: 1e7, step: 1000, help: 'What your savings must pay each year in retirement, in today’s dollars, after Social Security and any pension (this planner doesn’t model those separately). Raised with inflation every year.' },
   'withdrawals.fixedPercent': { label: 'Withdrawal rate', unit: 'pct', min: 0, max: 0.2, step: 0.0025, help: 'Share of the balance withdrawn each year. Spending rises and falls with the market, but never runs out.' },
   'withdrawals.guardrails.initialRate': { label: 'Starting rate', unit: 'pct', min: 0, max: 0.2, step: 0.0025, help: 'First-year spending as a share of the balance at retirement; then held steady in today’s dollars unless a guardrail is hit.' },
   'withdrawals.guardrails.band': { label: 'Guardrail band', unit: 'pct', min: 0, max: 1, step: 0.05, help: 'How far the current withdrawal rate may drift from the starting rate (as a share of it) before spending is adjusted.' },

@@ -1,4 +1,4 @@
-# FinanceMC — Spec (v0.19)
+# FinanceMC — Spec (v0.20)
 
 Status: **approved; build in progress** (steps 1–4 done: engine, single-scenario screen, strategy comparison, optimizer; next: GitHub Pages deploy).
 
@@ -96,11 +96,11 @@ Withdrawal rule (choose one):
 - Internal time step is monthly (more accurate timing of contributions, withdrawals and events); inputs are annual unless noted.
 
 ### 4.7 Defaults
-Current age 51, retirement 60, plan-to 95, starting balance $4M, contributions $300k/yr (0%/yr increases on top of inflation; a warning explains the on-top-of-inflation meaning when set over 3%); $300k/yr fixed-dollar spending; portfolio 80% US stocks / 15% international stocks / 5% bonds / 0% cash, with median returns of 6% for both stock classes and 4.5% for bonds (cash stays 3%); annuity (off) bought at 65 for $200k with income from 85 (10 years before the plan-to age); $300k spending you need (optimizer only).
+An on-track mid-career saver, so first-time visitors see a believable plan that mostly works. (A typical saver, $200k and $12k/yr, gave only ~32% plan success under these conservative assumptions, so the on-track profile was chosen.) Strategy "My plan"; current age 45 (mid-career); retirement 65; plan-to 95; starting balance $350k (about 4× the $87k 2025 median household income, Census, the common "on track at 45" rule of thumb; Vanguard *How America Saves 2025* puts the average 401(k) at 45–54 at about $189k, median about $68k); contributions $15k/yr, about 17% of median income including any employer match, with 0%/yr increases on top of inflation (a warning explains the on-top-of-inflation meaning when set over 3%); $25k/yr fixed-dollar spending **from savings** (median balance at 65 about $900k; about 69% plan success, median sustainable income about $36k/yr). Social Security is not modelled: the spending input and its hint say to enter what savings must cover after Social Security and any pension (average retired-worker benefit about $2,071/month in 2026, SSA). Portfolio 55% US stocks / 35% international / 10% bonds / 0% cash with a glide path on from 45 to 70 ending at 30/20/50/0, roughly a target-date fund for retiring around 2045. Median returns 6% for both stock classes, 4.5% bonds, 3% cash. Annuity off ($50k bought at 65, income from 85). Optimizer spending you need $25k.
 
 ## 5. Random variables
 
-Every random variable is listed here with its distribution, parameters, and default. Defaults are approximate long-run US historical figures and **must be checked against a cited source during the build**.
+Every random variable is listed here with its distribution, parameters, and default. Defaults were checked against the sources listed in §5.4, and each tooltip names its source.
 
 ### 5.1 Asset returns (annual parameters, simulated monthly)
 
@@ -109,30 +109,40 @@ Every random variable is listed here with its distribution, parameters, and defa
 
 | Asset | Median annual return (nominal) | Volatility | Suggested range (return / vol) |
 |---|---|---|---|
-| US stocks | ~9% | ~17% | 4–12% / 12–22% |
-| Intl stocks | ~8% | ~19% | 4–11% / 14–24% |
-| Bonds | ~4.5% | ~6% | 2–6% / 3–10% |
-| Cash | ~3% | ~1% | 0–5% / 0.5–2% |
+| US stocks | 6% (conservative; history ~10%, 2026 forecasts 5–7.6%) | 17% | 4–10% / 14–20% |
+| Intl stocks | 6% (cautious; 2026 forecasts 7–7.8%) | 19% | 4–9% / 15–22% |
+| Bonds | 4.5% (2026 forecasts 4.3–4.9%) | 6% | 2–6% / 3–9% |
+| Cash | 3% (T-bills ~3.3% since 1928) | 1% | 0–5% / 0.5–2% |
 
-Default correlations (editable in an advanced panel): US–Intl 0.75, Stocks–Bonds 0.1, Cash ≈ 0 with all.
+Default correlations (editable in an advanced panel): US–Intl 0.8, Stocks–Bonds 0.2 (the long-run figure is near zero but it swings by era: +0.35 in 1970–99, −0.31 in 2000–22, positive since 2022; 0.2 leans cautious), Cash ≈ 0 with all.
 
 ### 5.2 Inflation
 - **Distribution:** **AR(1)** process with Gaussian shocks: each year's inflation = long-run mean + φ × (last year's inflation − mean) + Gaussian noise. High-inflation years therefore tend to cluster, as they have historically.
-- Parameters: long-run mean (~3%), persistence φ (~0.6), shock std. dev. (~1.5%). Defaults to be checked against a cited source during the build.
+- Parameters: long-run mean 3% (US CPI averaged ~3.3% since 1913; the Fed targets 2%), persistence φ 0.6, shock std. dev. 1.5% (a modelling judgment that reproduces multi-year inflation spells).
 - Tooltip explains persistence in plain language ("how much this year's inflation carries into next year").
 
 ### 5.3 Catastrophes (toggle; default **ON**)
 
 Market crashes are **not** a separate catastrophe; they are covered by regular return volatility (§5.1). Catastrophes are **life events that hit cash flow**. Each type has its own on/off switch and editable parameters.
 
-| Event | Phase | Frequency model | Severity model | Placeholder default |
+| Event | Phase | Frequency model | Severity model | Default and basis |
 |---|---|---|---|---|
-| **Unplanned expense** (medical bills, home/car repairs, family support) | All | Bernoulli per year (prob. p) | Lump-sum withdrawal, Lognormal(median $M, spread s), in today's dollars | p = 8%/yr, median $25k, spread 1.0 (about the same expected cost as the former separate medical and other-expense events) |
-| **Job loss / income interruption** | Accumulation | Bernoulli per year | Contributions paused for Geometric(mean m months) | p = 4%/yr, mean 6 months |
-| **Disability** | Accumulation | Bernoulli per year | Contributions stop for Geometric(mean m years), capped at retirement age; optional living-cost draw of $Y/yr from the portfolio while disabled | p = 1%/yr, mean 3 yrs, draw $0 |
-| **Late-life care costs** | Retirement, after age A | Bernoulli per year | Annual extra spending for a duration drawn from Geometric(mean m years) | p = 3%/yr after 75, $50k/yr, mean 2 yrs |
+| **Unplanned expense** (medical bills, home/car repairs, family support) | All | Bernoulli per year (prob. p) | Lump-sum withdrawal, Lognormal(median $M, spread s), in today's dollars | p = 8%/yr, median $25k, spread 1.0 (about $3k/yr on average). Judgment-based: no single published rate. |
+| **Job loss / income interruption** | Accumulation | Bernoulli per year | Contributions paused for Geometric(mean m months) | p = 4%/yr (layoffs of established workers ~2–4%/yr, BLS); mean 5 months (2024 mean unemployment 21.6 weeks, BLS) |
+| **Disability** | Accumulation | Bernoulli per year | Contributions stop for Geometric(mean m years), capped at retirement age; optional living-cost draw of $Y/yr from the portfolio while disabled | p = 1%/yr (SSA: ~23% of 20-year-olds disabled before retirement age, rising with age), mean 3 yrs, draw $0 |
+| **Late-life care costs** | Retirement, after age A | Bernoulli per year | Annual extra spending for a duration drawn from Geometric(mean m years) | p = 3%/yr after 75 (~45% by 95; HHS/ASPE: about half of 65-year-olds will need paid care), $80k/yr (Genworth 2024: home aide ~$77k, assisted living ~$71k, private nursing room ~$127k), mean 2 yrs (men ~2.2, women ~3.7) |
 
-Only one of job loss / disability can be active at a time. Placeholder probabilities and sizes will be refined against cited sources during the build, and the sources shown in tooltips (§6).
+Only one of job loss / disability can be active at a time. Sources are shown in tooltips (§6).
+
+### 5.4 Sources
+- Return forecasts (2026 capital market assumptions): PGIM mid-year 2026, BNY 2026, Capital Group 2026, Invesco 2026; 18-firm comparison (portfoliolab.app).
+- Historical returns and volatility: Damodaran, NYU Stern (1928–present); Cambridge Associates, *Decades of Data*.
+- Correlations: Alpha Architect (stock–bond by era); Dimensional; Morningstar.
+- Inflation: BLS CPI via the Minneapolis Fed (1913–present).
+- Job loss: BLS Current Population Survey (2024 unemployment duration); BLS displaced-worker survey.
+- Disability: Social Security Administration disability facts and actuarial note 2025.
+- Late-life care: HHS/ASPE DYNASIM projections; Genworth Cost of Care Survey 2024; Milliman 2025 LTC index.
+- Default inputs: Vanguard *How America Saves 2025*; Census *Income in the United States: 2025*; SSA 2026 COLA release.
 
 ## 6. Parameter tooltips (required for every random variable)
 
@@ -232,6 +242,7 @@ User-chosen constraints such as "P(running out of money before age N) ≤ X" (th
 - v0.2: AR(1) inflation; no separate crash event; desktop-first; median sustainable income objective with full simulation to plan-to age; withdrawals reported in nominal and today's dollars.
 - v0.3: sustainable-income definition confirmed; optimizer uses steady spending; disability added; medical expense split out with $50k median; default numbers to be verified against cited sources during the build.
 
+- v0.20: market, inflation and life-event defaults checked against cited sources (US–intl correlation 0.8, stock–bond 0.2, job loss 5 months, late-life care $80k/yr); tooltips cite sources; defaults now describe an on-track mid-career saver ($350k at 45, $15k/yr, $25k/yr from savings); spending input notes Social Security is not modelled.
 - v0.19: balance cards and Compare balance rows follow the dollars toggle; income figures stay in today's dollars, labeled when nominal is on.
 - v0.18: new defaults (age 51, $4M, $300k/yr saving, retire 60, $300k/yr spending, 80/15/5 stocks/intl/bonds, 6% stock returns).
 - v0.17: perpetual income (balance at retirement × perpetual withdrawal rate) removed entirely: metric, Compare row and input.

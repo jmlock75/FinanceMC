@@ -93,7 +93,7 @@ function CorrelationMatrix({ ctx }: { ctx: FieldContext }) {
         <InfoTip label="Correlations">
           <h4>Correlations between assets</h4>
           <p>How closely two assets move together, from −1 (opposite) to 1 (in lockstep). Monthly returns are drawn jointly with these correlations, so diversification is modeled realistically.</p>
-          <p className="ref">Defaults: US–international stocks 0.75, stocks–bonds 0.1, cash 0. Placeholder; a cited source will be added before release.</p>
+          <p className="ref">Defaults: US–international stocks 0.8 (they have moved more closely together since the 2000s), stocks–bonds 0.2, cash 0. The stock–bond correlation swings by era: about +0.35 in 1970–99, −0.3 in 2000–22 and positive again since 2022, so 0.2 leans cautious (Alpha Architect; Dimensional; Morningstar).</p>
         </InfoTip>
       </span>
       <table className="corr-table">
@@ -254,6 +254,9 @@ export function InputPanel({ ctx, multi = false }: { ctx: FieldContext; multi?: 
             </>
           )}
         </div>
+        <p className="hint">
+          {rule === 'fixedReal' ? 'Enter what your savings must cover each year, after Social Security and any pension: this planner doesn’t include those separately.' : 'Social Security and any pension aren’t included: the results show what your savings alone can pay.'}
+        </p>
       </Section>
 
       <Section title="Portfolio" scope="plan" multi={multi} open>
