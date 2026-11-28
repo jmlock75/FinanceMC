@@ -51,7 +51,7 @@ export function SpendingChart({ view, annuityNote }: { view: SimulationView; ann
         <div>
           <h2>Yearly retirement spending</h2>
           <div className="desc">
-            What your withdrawal rule actually paid out each year{annuityNote ? ', including annuity income' : ''}. Nominal is the dollar amount in that year; today’s dollars adjusts it back for inflation so you can compare it with spending now. Each chart has its own scale; the table lines them up.
+            What your withdrawal rule actually paid out each year{annuityNote ? ', including Social Security and annuity income' : ''}. Nominal is the dollar amount in that year; today’s dollars adjusts it back for inflation so you can compare it with spending now. Each chart has its own scale; the table lines them up.
           </div>
         </div>
       </div>

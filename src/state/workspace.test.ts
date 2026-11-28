@@ -58,6 +58,24 @@ describe('workspace', () => {
     expect(w.strategies.map((s) => s.scenario.timeline.startingBalance)).toEqual([defaultScenario().timeline.startingBalance, defaultScenario().timeline.startingBalance]);
   });
 
+  it('Social Security start age is per strategy; whether it is on and the benefit are shared', () => {
+    let w = addStrategy(defaultWorkspace());
+    w = updateField(w, 'socialSecurity.startAge', 70);
+    w = updateField(w, 'socialSecurity.benefitAtFullAge', 40_000);
+    expect(w.strategies.map((s) => s.scenario.socialSecurity.startAge)).toEqual([defaultScenario().socialSecurity.startAge, 70]);
+    expect(w.strategies.map((s) => s.scenario.socialSecurity.benefitAtFullAge)).toEqual([40_000, 40_000]);
+    const back = deserialize(JSON.parse(JSON.stringify(serialize(w))), mergeDefaults);
+    expect(back.strategies.map((s) => s.scenario.socialSecurity.startAge)).toEqual([defaultScenario().socialSecurity.startAge, 70]);
+  });
+
+  it('plans saved before Social Security existed start with it off', () => {
+    const old = serialize(defaultWorkspace()) as unknown as { base: Record<string, unknown> };
+    delete old.base.socialSecurity;
+    const w = deserialize(JSON.parse(JSON.stringify(old)), mergeDefaults);
+    expect(w.strategies[0].scenario.socialSecurity.enabled).toBe(false);
+    expect(deserialize(serialize(defaultWorkspace()), mergeDefaults).strategies[0].scenario.socialSecurity.enabled).toBe(true);
+  });
+
   it('round-trips through serialization', () => {
     let w = addStrategy(defaultWorkspace());
     w = updateField(w, 'timeline.retirementAge', 62);

@@ -12,6 +12,7 @@ import { strategyColor, useTheme } from '../charts/EChart';
 import { CompareBalanceChart, CompareOutcomeChart, CompareSpendingChart, type CompareSeries } from '../charts/CompareCharts';
 import { InfoTip } from './InfoTip';
 import { annuityAnnualIncome } from '../engine/annuityPricing';
+import { socialSecurityAnnualIncome } from '../engine/socialSecurity';
 
 const pct = (v: number) => `${+(v * 100).toFixed(1)}%`;
 
@@ -55,6 +56,12 @@ function planRows(scenarios: Scenario[]): Row[] {
       }),
     },
     { label: 'Fee', cells: scenarios.map((s) => ({ text: pct(s.portfolio.annualFee) })) },
+    {
+      label: 'Social Security',
+      cells: scenarios.map((s) =>
+        s.socialSecurity.enabled ? { text: `From ${s.socialSecurity.startAge}`, sub: `${money(socialSecurityAnnualIncome(s.socialSecurity))}/yr` } : { text: 'Not included' },
+      ),
+    },
     {
       label: 'Annuity',
       cells: scenarios.map((s) => {

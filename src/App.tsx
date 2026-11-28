@@ -68,13 +68,11 @@ export function App() {
     }
   };
 
-  const reset = () => {
-    const msg =
-      ws.strategies.length > 1
-        ? `Reset the shared inputs and “${scenario.name}” to the defaults? Other strategies keep their own plan settings.`
-        : 'Reset all inputs to the defaults?';
-    if (confirm(msg)) setWs(resetToDefaults);
-  };
+  // In-page confirmation: the browser's confirm() dialog doesn't work in every browser (some embedded ones ignore the answer).
+  const [askReset, setAskReset] = useState(false);
+  const resetQuestion =
+    ws.strategies.length > 1 ? `Reset the shared inputs and “${scenario.name}” to the defaults?` : 'Reset all inputs to the defaults?';
+  const resetDetail = ws.strategies.length > 1 ? 'Other strategies keep their own plan settings.' : 'Your current inputs will be replaced.';
 
   // Errors: show each strategy's, labeled by name when comparing.
   const errorLines: string[] = [];
@@ -132,9 +130,28 @@ export function App() {
         <button className="btn" onClick={copyLink}>
           {copied ? 'Link copied' : 'Copy share link'}
         </button>
-        <button className="btn" onClick={reset}>
-          Reset
-        </button>
+        {askReset ? (
+          <div className="reset-confirm" role="alertdialog" aria-label="Confirm reset">
+            <span title={resetDetail}>{resetQuestion}</span>
+            <button
+              className="btn primary"
+              autoFocus
+              onClick={() => {
+                setWs(resetToDefaults);
+                setAskReset(false);
+              }}
+            >
+              Reset
+            </button>
+            <button className="btn" onClick={() => setAskReset(false)}>
+              Cancel
+            </button>
+          </div>
+        ) : (
+          <button className="btn" onClick={() => setAskReset(true)}>
+            Reset
+          </button>
+        )}
       </header>
 
       <div className="body">

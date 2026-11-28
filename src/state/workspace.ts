@@ -29,7 +29,7 @@ export interface Workspace {
 }
 
 /** Paths (and their children) that belong to one strategy. Everything else is shared. */
-export const PLAN_PATHS = ['name', 'timeline.retirementAge', 'contributions', 'withdrawals', 'portfolio', 'annuity'] as const;
+export const PLAN_PATHS = ['name', 'timeline.retirementAge', 'contributions', 'withdrawals', 'portfolio', 'annuity', 'socialSecurity.startAge'] as const;
 
 export function isPlanPath(path: string): boolean {
   return PLAN_PATHS.some((p) => path === p || path.startsWith(`${p}.`));
@@ -42,6 +42,8 @@ export interface Plan {
   withdrawals: Scenario['withdrawals'];
   portfolio: Scenario['portfolio'];
   annuity: Scenario['annuity'];
+  /** Age Social Security starts (the benefit amount is shared). */
+  ssStartAge: number;
 }
 
 export function planOf(s: Scenario): Plan {
@@ -52,6 +54,7 @@ export function planOf(s: Scenario): Plan {
     withdrawals: s.withdrawals,
     portfolio: s.portfolio,
     annuity: s.annuity,
+    ssStartAge: s.socialSecurity.startAge,
   });
 }
 
@@ -65,6 +68,7 @@ export function withPlan(base: Scenario, plan: Plan): Scenario {
   s.withdrawals = p.withdrawals;
   s.portfolio = p.portfolio;
   s.annuity = p.annuity;
+  s.socialSecurity.startAge = p.ssStartAge;
   return s;
 }
 
@@ -158,6 +162,8 @@ export function deserialize(data: unknown, merge: <T>(base: T, saved: unknown) =
   const d = data as Partial<SerializedWorkspace> & Record<string, unknown>;
   if (d && d.v === 3 && d.base && Array.isArray(d.plans) && d.plans.length > 0) {
     const base = merge(defaultScenario(), d.base);
+    // Saved before Social Security existed: those plans' spending already excluded it, so start with it off.
+    if (!(d.base as unknown as Record<string, unknown>).socialSecurity) base.socialSecurity.enabled = false;
     const defaultPlan = planOf(defaultScenario());
     const seen = new Set<number>();
     const strategies = d.plans.slice(0, MAX_STRATEGIES).map((p) => {
@@ -170,5 +176,7 @@ export function deserialize(data: unknown, merge: <T>(base: T, saved: unknown) =
     const mode: ViewMode = d.mode === 'optimize' ? 'optimize' : d.mode === 'compare' && strategies.length > 1 ? 'compare' : 'single';
     return { strategies, active, mode };
   }
-  return workspaceFrom(merge(defaultScenario(), data));
+  const s = merge(defaultScenario(), data);
+  if (data && typeof data === 'object' && !(data as Record<string, unknown>).socialSecurity) s.socialSecurity.enabled = false;
+  return workspaceFrom(s);
 }

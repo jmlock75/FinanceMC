@@ -4,10 +4,18 @@ import { ASSET_LABELS } from '../params';
 import { NumberField, SelectField, Switch, type FieldContext } from './Fields';
 import { InfoTip } from './InfoTip';
 import { ANNUITY_PRICING, annuityPayoutRate } from '../engine/annuityPricing';
+import { SOCIAL_SECURITY, socialSecurityAnnualIncome, socialSecurityFactor } from '../engine/socialSecurity';
 import { money } from '../format';
 
 type Scope = 'plan' | 'shared';
 const SCOPE_LABEL: Record<Scope, string> = { plan: 'This strategy', shared: 'Shared' };
+
+/** Marks a per-strategy field inside a shared section. */
+const PlanTag = () => (
+  <span className="scope plan field-tag" title="Set separately for each strategy">
+    This strategy
+  </span>
+);
 
 /** Marks a shared field inside a per-strategy section. */
 const SharedTag = () => (
@@ -117,6 +125,21 @@ function CorrelationMatrix({ ctx }: { ctx: FieldContext }) {
         </tbody>
       </table>
     </div>
+  );
+}
+
+/** Calculated Social Security benefit at the chosen start age. */
+function SocialSecurityIncome({ s }: { s: Scenario }) {
+  const ss = s.socialSecurity;
+  const valid = Number.isInteger(ss.startAge) && ss.startAge >= SOCIAL_SECURITY.earliestAge && ss.startAge <= SOCIAL_SECURITY.latestAge;
+  if (!valid) return <p className="field-error">Benefits can start from age {SOCIAL_SECURITY.earliestAge} to {SOCIAL_SECURITY.latestAge}.</p>;
+  const factor = socialSecurityFactor(ss.startAge);
+  return (
+    <p className="hint">
+      Starting at {ss.startAge}: <b>{money(socialSecurityAnnualIncome(ss), false)}/yr</b> in today’s dollars ({Math.round(factor * 100)}% of the full benefit), rising with inflation.
+      {ss.startAge < s.timeline.retirementAge ? ' Benefits received before you retire are added to your savings.' : ''}
+      {ss.startAge > s.timeline.retirementAge ? ` From retirement at ${s.timeline.retirementAge} until ${ss.startAge}, your savings pay everything.` : ''}
+    </p>
   );
 }
 
@@ -255,8 +278,22 @@ export function InputPanel({ ctx, multi = false }: { ctx: FieldContext; multi?: 
           )}
         </div>
         <p className="hint">
-          {rule === 'fixedReal' ? 'Enter what your savings must cover each year, after Social Security and any pension: this planner doesn’t include those separately.' : 'Social Security and any pension aren’t included: the results show what your savings alone can pay.'}
+          {rule === 'fixedReal'
+            ? s.socialSecurity.enabled
+              ? 'Your total spending: Social Security (below) covers part of it and your savings pay the rest. Subtract any pension.'
+              : 'Social Security is off, so enter what your savings must cover after Social Security and any pension.'
+            : 'Social Security and any annuity income are spent on top of this withdrawal.'}
         </p>
+      </Section>
+
+      <Section title="Social Security" scope="shared" multi={multi} open>
+        <SubGroup title="Include Social Security" enabled={s.socialSecurity.enabled} onToggle={(v) => update('socialSecurity.enabled', v)}>
+          <div className="grid2">
+            <NumberField path="socialSecurity.benefitAtFullAge" ctx={ctx} />
+            <NumberField path="socialSecurity.startAge" ctx={ctx} tag={multi ? <PlanTag /> : undefined} />
+          </div>
+          <SocialSecurityIncome s={s} />
+        </SubGroup>
       </Section>
 
       <Section title="Portfolio" scope="plan" multi={multi} open>

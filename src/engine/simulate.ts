@@ -24,6 +24,7 @@
 import { boxMuller, geometricFromUniform, hashSeed, Rng } from './rng';
 import { cholesky } from './linalg';
 import { ANNUITY_PRICING, annuityAnnualIncome } from './annuityPricing';
+import { SOCIAL_SECURITY, socialSecurityAnnualIncome } from './socialSecurity';
 import {
   ASSETS,
   type Allocation,
@@ -66,6 +67,12 @@ export function validateScenario(s: Scenario): string[] {
     if (an.startAge < an.purchaseAge || an.startAge >= t.planToAge) errors.push('Annuity income must start at or after the purchase age and before the plan-to age.');
     if (an.startAge - an.purchaseAge > ANNUITY_PRICING.maxDeferralYears) errors.push(`Annuity income must start within ${ANNUITY_PRICING.maxDeferralYears} years of buying it.`);
     if (an.premium < 0) errors.push('Annuity cost cannot be negative.');
+  }
+  const ss = s.socialSecurity;
+  if (ss.enabled) {
+    if (!Number.isInteger(ss.startAge) || ss.startAge < SOCIAL_SECURITY.earliestAge || ss.startAge > SOCIAL_SECURITY.latestAge)
+      errors.push(`Social Security must start at a whole-number age from ${SOCIAL_SECURITY.earliestAge} to ${SOCIAL_SECURITY.latestAge}.`);
+    if (!(ss.benefitAtFullAge >= 0)) errors.push('Social Security benefit cannot be negative.');
   }
   const p = s.market.inflation.persistence;
   if (p < 0 || p >= 1) errors.push('Inflation persistence must be between 0 and 1.');
@@ -281,6 +288,10 @@ export function simulate(s: Scenario, opts: SimulateOptions = {}): SimulationRes
   const annuityStartMonth = annuityOn ? (an.startAge - currentAge) * 12 : Infinity;
   /** Yearly income in today's dollars at the purchase date, priced from the premium and ages. */
   const annuityIncome = annuityOn ? annuityAnnualIncome(an, s.market.inflation.mean) : 0;
+  // Social Security: today's-dollar benefit from the start age, rising with inflation.
+  const ssOn = s.socialSecurity.enabled;
+  const ssStartMonth = ssOn ? (s.socialSecurity.startAge - currentAge) * 12 : Infinity;
+  const ssMonthlyReal = ssOn ? socialSecurityAnnualIncome(s.socialSecurity) / 12 : 0;
 
   const growth = new Float64Array(N_ASSETS);
   const cat = s.catastrophes;
@@ -463,19 +474,20 @@ export function simulate(s: Scenario, opts: SimulateOptions = {}): SimulationRes
         acct.weights.set(targetByYear[Math.min(yearIdx + 1, years)]);
       }
 
-      // ---- 7. Annuity income and withdrawals -----------------------------------------
+      // ---- 7. Income (annuity, Social Security) and withdrawals ----------------------
       let annuityUnitNominal = 0;
       if (m >= annuityStartMonth) {
         annuityUnitNominal = (annuityIncome / 12) * (an.inflationAdjusted ? st.cpi : st.annuityCpiAtPurchase);
       }
-      const annuityNominal = annuityUnitNominal * st.annuityScale;
+      const ssNominal = m >= ssStartMonth ? ssMonthlyReal * st.cpi : 0;
+      const annuityNominal = annuityUnitNominal * st.annuityScale + ssNominal;
       if (!retired) {
         // Income before retirement is reinvested.
         deposit(annuityNominal, targetByYear[yearIdx]);
       } else {
         let spentNominal: number;
         if (wd.rule === 'fixedReal') {
-          // Annuity income covers part of the spending target; the portfolio pays the rest, and any excess is reinvested.
+          // Income (annuity, Social Security) covers part of the spending target; the portfolio pays the rest, and any excess is reinvested.
           const targetNominal = (wd.fixedRealAmount / 12) * st.cpi;
           const need = targetNominal - annuityNominal;
           if (need >= 0) spentNominal = pay(need, age) + annuityNominal;
@@ -484,7 +496,7 @@ export function simulate(s: Scenario, opts: SimulateOptions = {}): SimulationRes
             spentNominal = targetNominal;
           }
         } else {
-          // Percent and guardrails set the portfolio withdrawal; annuity income is spent on top of it.
+          // Percent and guardrails set the portfolio withdrawal; income (annuity, Social Security) is spent on top of it.
           const wantNominal = wd.rule === 'fixedPercent' ? st.percentMonthlyNominal : (st.guardrailSpendingReal / 12) * st.cpi;
           spentNominal = pay(wantNominal, age) + annuityNominal;
         }
@@ -492,7 +504,7 @@ export function simulate(s: Scenario, opts: SimulateOptions = {}): SimulationRes
         yearSpendReal += spentNominal / st.cpi;
 
         // Sustainable income: B_t = a_t - W * b_t, linear in annual real spending W.
-        st.suA = st.suA * monthGrowth - expenseNominal + annuityUnitNominal * st.suAnnuityScale;
+        st.suA = st.suA * monthGrowth - expenseNominal + annuityUnitNominal * st.suAnnuityScale + ssNominal;
         st.suB = st.suB * monthGrowth + st.cpi / 12;
         const ratio = st.suA / st.suB;
         if (ratio < st.suMinRatio) st.suMinRatio = ratio;

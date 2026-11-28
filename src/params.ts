@@ -205,7 +205,7 @@ export const FIELDS: Record<string, FieldMeta> = {
   'contributions.amount': { label: 'Initial annual contribution', unit: 'usd', min: 0, max: 1e7, step: 500, help: 'How much you add this year, in today’s dollars. It is invested at the start of each year. Later contributions rise with inflation plus your annual contribution increases. Contributions stop at retirement and pause during a job loss or disability.' },
   'contributions.realGrowth': { label: 'Annual contribution increases', unit: 'pct', min: -0.1, max: 0.2, step: 0.005, help: 'How much more you contribute each year, for example from raises. Contributions already rise with inflation automatically; this is the extra increase on top. 0% keeps them flat in today’s dollars. This is not an investment return.', suggested: 'With 3% inflation, a 3% increase here means about 6% more actual dollars each year. Up to about 3% is typical.' },
 
-  'withdrawals.fixedRealAmount': { label: 'Desired spending', unit: 'usd', min: 0, max: 1e7, step: 1000, help: 'What your savings must pay each year in retirement, in today’s dollars, after Social Security and any pension (this planner doesn’t model those separately). Raised with inflation every year.' },
+  'withdrawals.fixedRealAmount': { label: 'Desired spending', unit: 'usd', min: 0, max: 1e7, step: 1000, help: 'Your total yearly spending in retirement, in today’s dollars, raised with inflation every year. Social Security and any annuity income cover part of it; your savings pay the rest. Pensions aren’t modelled separately: subtract a pension from this amount.' },
   'withdrawals.fixedPercent': { label: 'Withdrawal rate', unit: 'pct', min: 0, max: 0.2, step: 0.0025, help: 'Share of the balance withdrawn each year. Spending rises and falls with the market, but never runs out.' },
   'withdrawals.guardrails.initialRate': { label: 'Starting rate', unit: 'pct', min: 0, max: 0.2, step: 0.0025, help: 'First-year spending as a share of the balance at retirement; then held steady in today’s dollars unless a guardrail is hit.' },
   'withdrawals.guardrails.band': { label: 'Guardrail band', unit: 'pct', min: 0, max: 1, step: 0.05, help: 'How far the current withdrawal rate may drift from the starting rate (as a share of it) before spending is adjusted.' },
@@ -247,6 +247,22 @@ export const FIELDS: Record<string, FieldMeta> = {
 
   'annuity.purchaseAge': { label: 'Buy at age', unit: 'age', min: 18, max: 110, step: 1, help: 'Age at which you pay the premium. It comes out of the portfolio; if the portfolio can’t cover it, a smaller annuity is bought.' },
   'annuity.startAge': { label: 'Income starts at age', unit: 'age', min: 18, max: 110, step: 1, help: 'Age at which payments begin: at the purchase age or up to 30 years later. Payments continue for life (in the simulation, to the plan-to age). Waiting longer buys more income per dollar.' },
+  'socialSecurity.benefitAtFullAge': {
+    label: 'Yearly benefit at 67',
+    unit: 'usd',
+    min: 0,
+    max: 200_000,
+    step: 500,
+    help: 'Your Social Security benefit at full retirement age (67), per year in today’s dollars. Find it on your statement at ssa.gov/myaccount (multiply the monthly figure by 12). For a couple, add both benefits. The 2026 average for retired workers is about $2,071 a month ($24,850 a year). Shared by all strategies.',
+  },
+  'socialSecurity.startAge': {
+    label: 'Start benefits at age',
+    unit: 'age',
+    min: 62,
+    max: 70,
+    step: 1,
+    help: 'Starting before 67 permanently reduces the benefit (70% at 62); waiting past 67 raises it 8% a year (124% at 70). Benefits rise with inflation every year. Set per strategy, so you can compare claiming ages.',
+  },
   'annuity.premium': { label: 'Cost (premium)', unit: 'usd', min: 0, max: 1e8, step: 1000, help: 'What you pay for the annuity, in today’s dollars. The yearly income is calculated from this, the purchase age and the start age.' },
 
   'analysis.targetIncome': { label: 'Spending you need', unit: 'usd', min: 0, max: 1e7, step: 1000, help: 'The yearly retirement spending (today’s dollars) the optimizer must be able to support. A plan qualifies when its chance of falling short of this is within your risk limit. Shared by all strategies.' },

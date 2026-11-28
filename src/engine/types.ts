@@ -147,6 +147,14 @@ export interface SimulationSettings {
   seed: number;
 }
 
+export interface SocialSecurity {
+  enabled: boolean;
+  /** Yearly benefit at full retirement age (67), today's dollars, as on an SSA statement. Shared by all strategies. */
+  benefitAtFullAge: number;
+  /** Age benefits start (62–70); the benefit is reduced or increased for the start age. Set per strategy. */
+  startAge: number;
+}
+
 export interface Scenario {
   name: string;
   timeline: Timeline;
@@ -156,6 +164,7 @@ export interface Scenario {
   market: Market;
   catastrophes: Catastrophes;
   annuity: Annuity;
+  socialSecurity: SocialSecurity;
   analysis: Analysis;
   settings: SimulationSettings;
 }

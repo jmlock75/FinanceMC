@@ -21,7 +21,8 @@ export function defaultScenario(): Scenario {
     },
     withdrawals: {
       rule: 'fixedReal',
-      fixedRealAmount: 25_000,
+      // Total spending; Social Security covers $30k of it from 67.
+      fixedRealAmount: 55_000,
       fixedPercent: 0.04,
       guardrails: { initialRate: 0.05, band: 0.2, adjustment: 0.1 },
     },
@@ -70,7 +71,9 @@ export function defaultScenario(): Scenario {
       premium: 50_000,
       inflationAdjusted: false,
     },
-    analysis: { targetIncome: 25_000, maxShortfall: 0.05 },
+    // About what a median earner gets at 67 (SSA: average retired-worker benefit ~$2,071/month in 2026).
+    socialSecurity: { enabled: true, benefitAtFullAge: 30_000, startAge: 67 },
+    analysis: { targetIncome: 55_000, maxShortfall: 0.05 },
     settings: { runs: 5_000, seed: 1234 },
   };
 }

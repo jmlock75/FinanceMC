@@ -1,4 +1,4 @@
-# FinanceMC — Spec (v0.20)
+# FinanceMC — Spec (v0.21)
 
 Status: **approved; build in progress** (steps 1–4 done: engine, single-scenario screen, strategy comparison, optimizer; next: GitHub Pages deploy).
 
@@ -89,6 +89,13 @@ Withdrawal rule (choose one):
 - Sustainable income (§9.1) includes annuity income; a purchase after retiring is charged in full in that calculation.
 - No early-death modelling: the plan-to age is treated as age at death (pricing still assumes normal mortality, so the simulation shows a long life).
 
+### 4.5a Social Security (on by default)
+- Off / On (shared). Inputs: **yearly benefit at full retirement age (67)** in today's dollars, as on the user's SSA statement (shared: a fact about the household; for a couple, add both), and **start age 62–70** (per strategy, so claiming ages can be compared).
+- Benefit paid = benefit at 67 × SSA start-age factor: 5/9% less per month for the first 36 months before 67 and 5/12% per month beyond (70% at 62), 2/3% more per month after 67 (124% at 70). Rises with inflation every year.
+- Treated like annuity income: with fixed-dollar spending it covers part of the spending and the portfolio pays the rest (any excess is reinvested); with percent or guardrails rules it is spent on top of the portfolio withdrawal; before retirement it is reinvested. It counts in sustainable income.
+- "Desired spending" is therefore **total** spending. Pensions are not modelled separately (subtract them from spending).
+- Plans saved before this feature load with Social Security off, because their spending already excluded it.
+
 ### 4.6 Simulation settings
 - Number of runs (default 5,000; range 100 to 20,000)
 - Random seed: **four digits** (1000–9999), with a "new random seed" button directly beneath it
@@ -96,7 +103,7 @@ Withdrawal rule (choose one):
 - Internal time step is monthly (more accurate timing of contributions, withdrawals and events); inputs are annual unless noted.
 
 ### 4.7 Defaults
-An on-track mid-career saver, so first-time visitors see a believable plan that mostly works. (A typical saver, $200k and $12k/yr, gave only ~32% plan success under these conservative assumptions, so the on-track profile was chosen.) Strategy "My plan"; current age 45 (mid-career); retirement 65; plan-to 95; starting balance $350k (about 4× the $87k 2025 median household income, Census, the common "on track at 45" rule of thumb; Vanguard *How America Saves 2025* puts the average 401(k) at 45–54 at about $189k, median about $68k); contributions $15k/yr, about 17% of median income including any employer match, with 0%/yr increases on top of inflation (a warning explains the on-top-of-inflation meaning when set over 3%); $25k/yr fixed-dollar spending **from savings** (median balance at 65 about $900k; about 69% plan success, median sustainable income about $36k/yr). Social Security is not modelled: the spending input and its hint say to enter what savings must cover after Social Security and any pension (average retired-worker benefit about $2,071/month in 2026, SSA). Portfolio 55% US stocks / 35% international / 10% bonds / 0% cash with a glide path on from 45 to 70 ending at 30/20/50/0, roughly a target-date fund for retiring around 2045. Median returns 6% for both stock classes, 4.5% bonds, 3% cash. Annuity off ($50k bought at 65, income from 85). Optimizer spending you need $25k.
+An on-track mid-career saver, so first-time visitors see a believable plan that mostly works. (A typical saver, $200k and $12k/yr, gave only ~32% plan success under these conservative assumptions, so the on-track profile was chosen.) Strategy "My plan"; current age 45 (mid-career); retirement 65; plan-to 95; starting balance $350k (about 4× the $87k 2025 median household income, Census, the common "on track at 45" rule of thumb; Vanguard *How America Saves 2025* puts the average 401(k) at 45–54 at about $189k, median about $68k); contributions $15k/yr, about 17% of median income including any employer match, with 0%/yr increases on top of inflation (a warning explains the on-top-of-inflation meaning when set over 3%); $55k/yr total fixed-dollar spending, with Social Security on: $30k/yr at 67 (about a median earner's benefit; average retired-worker benefit about $2,071/month in 2026, SSA), so savings cover about $25k/yr from 67 and all of it at 65–66. Results: median balance at 65 about $900k, median sustainable income about $63k/yr, 95% sustainable income about $35k/yr, plan success about 64%. Portfolio 55% US stocks / 35% international / 10% bonds / 0% cash with a glide path on from 45 to 70 ending at 30/20/50/0, roughly a target-date fund for retiring around 2045. Median returns 6% for both stock classes, 4.5% bonds, 3% cash. Annuity off ($50k bought at 65, income from 85). Optimizer spending you need $55k.
 
 ## 5. Random variables
 
@@ -242,6 +249,7 @@ User-chosen constraints such as "P(running out of money before age N) ≤ X" (th
 - v0.2: AR(1) inflation; no separate crash event; desktop-first; median sustainable income objective with full simulation to plan-to age; withdrawals reported in nominal and today's dollars.
 - v0.3: sustainable-income definition confirmed; optimizer uses steady spending; disability added; medical expense split out with $50k median; default numbers to be verified against cited sources during the build.
 
+- v0.21: Social Security input (§4.5a): benefit at 67 (shared) and start age 62–70 (per strategy) with SSA start-age factors; spending becomes total spending; default $30k/yr at 67 with $55k total spending.
 - v0.20: market, inflation and life-event defaults checked against cited sources (US–intl correlation 0.8, stock–bond 0.2, job loss 5 months, late-life care $80k/yr); tooltips cite sources; defaults now describe an on-track mid-career saver ($350k at 45, $15k/yr, $25k/yr from savings); spending input notes Social Security is not modelled.
 - v0.19: balance cards and Compare balance rows follow the dollars toggle; income figures stay in today's dollars, labeled when nominal is on.
 - v0.18: new defaults (age 51, $4M, $300k/yr saving, retire 60, $300k/yr spending, 80/15/5 stocks/intl/bonds, 6% stock returns).

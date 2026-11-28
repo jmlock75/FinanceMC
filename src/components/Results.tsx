@@ -4,6 +4,7 @@ import type { SimulationView } from '../engine/view';
 import { money, percent } from '../format';
 import { FanChart, FanLegend, type Display } from '../charts/FanChart';
 import { OutcomeChart } from '../charts/OutcomeChart';
+import { socialSecurityAnnualIncome } from '../engine/socialSecurity';
 import { SAFE_RISK } from '../engine/summary';
 import { SpendingChart } from '../charts/SpendingChart';
 import { useTheme } from '../charts/EChart';
@@ -76,6 +77,16 @@ function CatastropheCard({ view, scenario }: { view: SimulationView; scenario: S
   );
 }
 
+function incomeNote(view: SimulationView, s: Scenario): string | undefined {
+  const parts = [annuityNote(view, s), socialSecurityNote(s)].filter(Boolean);
+  return parts.length ? parts.join(' ') : undefined;
+}
+
+function socialSecurityNote(s: Scenario): string | undefined {
+  const ss = s.socialSecurity;
+  return ss.enabled ? `Social Security: ${money(socialSecurityAnnualIncome(ss))}/yr in today’s dollars from age ${ss.startAge}.` : undefined;
+}
+
 function annuityNote(view: SimulationView, s: Scenario): string | undefined {
   const a = s.annuity;
   if (!a.enabled) return undefined;
@@ -109,13 +120,13 @@ export function Results({ view, scenario, display }: { view: SimulationView; sce
           label="Median sustainable income"
           value={`${money(m.medianSustainableIncome)}/yr`}
           sub={`Lasts in half of runs${nominal ? ' · today’s dollars' : ''}`}
-          help={<p>In each run, the highest steady yearly spending (today’s dollars) that lasts from retirement to age {plan}. This is the median across runs: spending this much runs short half the time. It doesn’t depend on your withdrawal rule.</p>}
+          help={<p>In each run, the highest steady yearly spending (today’s dollars) that lasts from retirement to age {plan}, counting Social Security and any annuity income. This is the median across runs: spending this much runs short half the time. It doesn’t depend on your withdrawal rule.</p>}
         />
         <Metric
           label="95% sustainable income"
           value={`${money(m.safeIncome)}/yr`}
           sub={`Lasts in 95% of runs${nominal ? ' · today’s dollars' : ''}`}
-          help={<p>The highest steady yearly spending (today’s dollars) from retirement to age {plan} that lasts in 95% of runs: only a 5% chance of running short. It doesn’t depend on your withdrawal rule.</p>}
+          help={<p>The highest steady yearly spending (today’s dollars) from retirement to age {plan} that lasts in 95% of runs, counting Social Security and any annuity income: only a 5% chance of running short. It doesn’t depend on your withdrawal rule.</p>}
         />
         <Metric
           label="Withdrawal plan success"
@@ -139,7 +150,7 @@ export function Results({ view, scenario, display }: { view: SimulationView; sce
       </div>
 
       <OutcomeChart view={view} risk={SAFE_RISK} desired={scenario.withdrawals.rule === 'fixedReal' ? scenario.withdrawals.fixedRealAmount : undefined} />
-      <SpendingChart view={view} annuityNote={annuityNote(view, scenario)} />
+      <SpendingChart view={view} annuityNote={incomeNote(view, scenario)} />
       <CatastropheCard view={view} scenario={scenario} />
     </>
   );

@@ -269,3 +269,4 @@ select.select {
 .field-warn { margin: 0; font-size: 12px; background: var(--warning-bg); color: var(--warning-text); border-radius: 6px; padding: 6px 8px; }
 .scope.field-tag { margin-left: auto; font-size: 10px; padding: 0 5px; }
 .legend i.dot { border-radius: 50%; }
+.reset-confirm { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-primary); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 4px 4px 4px 10px; }

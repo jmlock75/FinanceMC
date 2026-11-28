@@ -4,6 +4,7 @@ import { cholesky } from './linalg';
 import { geometricFromUniform, Rng } from './rng';
 import { simulate, validateScenario } from './simulate';
 import { annuityAnnualIncome, annuityPayoutRate } from './annuityPricing';
+import { socialSecurityAnnualIncome, socialSecurityFactor } from './socialSecurity';
 import { exceedanceCurve, histogram, percentile, summarize } from './summary';
 import type { Scenario } from './types';
 
@@ -13,6 +14,7 @@ function deterministic(overrides: (s: Scenario) => void = () => {}): Scenario {
   s.settings.runs = 3;
   s.portfolio.allocation = { usStocks: 1, intlStocks: 0, bonds: 0, cash: 0 };
   s.portfolio.glidePath.enabled = false;
+  s.socialSecurity.enabled = false;
   s.portfolio.annualFee = 0;
   for (const a of Object.values(s.market.assets)) a.volatility = 0;
   s.market.assets.usStocks.median = 0.06;
@@ -286,6 +288,51 @@ describe('annuity', () => {
     const none = simulate(withAnnuity({ purchaseAge: 94, startAge: 94, premium: 0 })).sustainableIncome[0];
     const late = simulate(withAnnuity({ purchaseAge: 94, startAge: 94, premium: 300_000 })).sustainableIncome[0];
     expect(late).toBeLessThan(none);
+  });
+});
+
+describe('social security', () => {
+  it('follows SSA start-age rules: 70% at 62, 80% at 64, 100% at 67, 124% at 70', () => {
+    expect(socialSecurityFactor(62)).toBeCloseTo(0.7, 10);
+    expect(socialSecurityFactor(64)).toBeCloseTo(0.8, 10);
+    expect(socialSecurityFactor(67)).toBe(1);
+    expect(socialSecurityFactor(70)).toBeCloseTo(1.24, 10);
+    for (let a = 62; a < 70; a++) expect(socialSecurityFactor(a + 1)).toBeGreaterThan(socialSecurityFactor(a));
+  });
+
+  const withSS = (startAge: number) =>
+    deterministic((s) => {
+      s.timeline = { currentAge: 60, retirementAge: 65, planToAge: 95, startingBalance: 1_000_000 };
+      s.market.assets.usStocks.median = 0;
+      s.withdrawals.fixedRealAmount = 60_000;
+      s.socialSecurity = { enabled: true, benefitAtFullAge: 20_000, startAge };
+    });
+
+  it('with fixed-dollar spending, Social Security covers part and the portfolio pays the rest', () => {
+    const s = withSS(67);
+    const r = simulate(s);
+    const income = socialSecurityAnnualIncome(s.socialSecurity);
+    expect(income).toBe(20_000);
+    expect(r.spendingReal[5]).toBeCloseTo(60_000, 6);
+    // Age 65 and 66: the portfolio pays everything; from 67 only 40k a year.
+    expect(r.balanceReal[7] - r.balanceReal[8]).toBeCloseTo(40_000, 4);
+    expect(r.balanceReal[5] - r.balanceReal[6]).toBeCloseTo(60_000, 4);
+  });
+
+  it('is counted in sustainable income', () => {
+    const off = simulate(deterministic((s) => {
+      s.timeline = { currentAge: 60, retirementAge: 65, planToAge: 95, startingBalance: 1_000_000 };
+      s.market.assets.usStocks.median = 0;
+    })).sustainableIncome[0];
+    const on = simulate(withSS(65)).sustainableIncome[0];
+    // No growth or inflation: a benefit starting at retirement adds its full (reduced, 86.7% at 65) amount.
+    expect(on - off).toBeCloseTo(20_000 * socialSecurityFactor(65), 4);
+  });
+
+  it('rejects start ages outside 62–70', () => {
+    expect(validateScenario(withSS(61)).join(' ')).toMatch(/Social Security/);
+    expect(validateScenario(withSS(71)).join(' ')).toMatch(/Social Security/);
+    expect(validateScenario(withSS(70))).toEqual([]);
   });
 });
 

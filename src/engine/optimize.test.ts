@@ -27,6 +27,7 @@ function small(): Scenario {
   s.market.assets.usStocks.median = 0.09;
   s.market.assets.intlStocks.median = 0.08;
   s.analysis.targetIncome = 60_000;
+  s.socialSecurity.enabled = false;
   s.settings.runs = 300;
   return s;
 }
